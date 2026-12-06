@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
@@ -64,7 +62,7 @@ class _StatusListScreenState extends State<StatusListScreen> {
       );
       if (caption == null || !mounted) return; // batal
       setState(() => _posting = true);
-      await _service.postImage(user: me, image: File(x.path), caption: caption);
+      await _service.postImage(user: me, image: x, caption: caption);
       _toast('Status terkirim');
     } catch (e) {
       _toast('Gagal membuat status: $e');

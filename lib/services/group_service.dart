@@ -1,6 +1,5 @@
-import 'dart:io';
-
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../models/group_model.dart';
 import '../models/message_model.dart';
@@ -50,7 +49,7 @@ class GroupService {
     required UserModel creator,
     required String name,
     required List<String> memberUids,
-    File? photo,
+    XFile? photo,
   }) async {
     final ref = _groups.doc();
     String? photoUrl;
@@ -80,7 +79,7 @@ class GroupService {
     return _groups.doc(groupId).update({'name': name.trim()});
   }
 
-  Future<void> changePhoto(String groupId, File photo) async {
+  Future<void> changePhoto(String groupId, XFile photo) async {
     final url = await _storage.uploadGroupPhoto(groupId, photo);
     await _groups.doc(groupId).update({'photoUrl': url});
   }
@@ -152,15 +151,17 @@ class GroupService {
   Future<void> sendMedia({
     required String groupId,
     required UserModel me,
-    required File file,
+    required XFile file,
     required MessageType type,
     int? durationMs,
+    String? ext,
     ReplyInfo? replyTo,
   }) async {
     final url = await _storage.uploadChatMedia(
       folder: 'groups/$groupId/media',
       file: file,
       type: type,
+      ext: ext,
     );
     await _send(
       groupId: groupId,

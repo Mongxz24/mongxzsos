@@ -1,4 +1,4 @@
-import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
@@ -24,7 +24,8 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
   final TextEditingController _nameCtrl = TextEditingController();
   final GroupService _service = GroupService();
   final List<UserModel> _members = [];
-  File? _photo;
+  XFile? _photo;
+  Uint8List? _photoBytes;
   bool _loading = false;
 
   @override
@@ -42,7 +43,13 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
     try {
       final x = await ImagePicker().pickImage(
           source: ImageSource.gallery, imageQuality: 80, maxWidth: 800);
-      if (x != null && mounted) setState(() => _photo = File(x.path));
+      if (x == null) return;
+      final bytes = await x.readAsBytes();
+      if (!mounted) return;
+      setState(() {
+        _photo = x;
+        _photoBytes = bytes;
+      });
     } catch (e) {
       _toast('Gagal memilih foto: $e');
     }
@@ -110,8 +117,9 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
                   CircleAvatar(
                     radius: 48,
                     backgroundColor: AppColors.primaryLight,
-                    backgroundImage: _photo != null ? FileImage(_photo!) : null,
-                    child: _photo == null
+                    backgroundImage:
+                        _photoBytes != null ? MemoryImage(_photoBytes!) : null,
+                    child: _photoBytes == null
                         ? const Icon(Icons.groups_rounded,
                             size: 44, color: AppColors.primaryDark)
                         : null,

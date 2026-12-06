@@ -1,3 +1,4 @@
+"""Menyiapkan folder android hasil `flutter create` untuk Firebase + izin media."""
 import os
 import re
 import sys

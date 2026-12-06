@@ -17,7 +17,7 @@ class PhoneAlreadyUsedException implements Exception {
 
 class AuthService {
   final FirebaseAuth _auth = FirebaseAuth.instance;
-  final GoogleSignIn _googleSignIn = GoogleSignIn();
+  late final GoogleSignIn _googleSignIn = GoogleSignIn();
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
   static const String defaultBio = 'Hai, saya pakai Mongxzsos';
@@ -26,19 +26,34 @@ class AuthService {
 
   /// Login dengan Google. Return null kalau user membatalkan.
   Future<User?> signInWithGoogle() async {
-    final GoogleSignInAccount? googleUser = await _googleSignIn.signIn();
-    if (googleUser == null) return null;
+    User? user;
 
-    final GoogleSignInAuthentication googleAuth =
-        await googleUser.authentication;
-    final credential = GoogleAuthProvider.credential(
-      accessToken: googleAuth.accessToken,
-      idToken: googleAuth.idToken,
-    );
+    if (kIsWeb) {
+      // Web: jendela popup Google lewat Firebase Auth
+      try {
+        final cred = await _auth.signInWithPopup(GoogleAuthProvider());
+        user = cred.user;
+      } on FirebaseAuthException catch (e) {
+        if (e.code == 'popup-closed-by-user' ||
+            e.code == 'cancelled-popup-request') {
+          return null;
+        }
+        rethrow;
+      }
+    } else {
+      final GoogleSignInAccount? googleUser = await _googleSignIn.signIn();
+      if (googleUser == null) return null;
 
-    final UserCredential userCredential =
-        await _auth.signInWithCredential(credential);
-    final User? user = userCredential.user;
+      final GoogleSignInAuthentication googleAuth =
+          await googleUser.authentication;
+      final credential = GoogleAuthProvider.credential(
+        accessToken: googleAuth.accessToken,
+        idToken: googleAuth.idToken,
+      );
+      final UserCredential userCredential =
+          await _auth.signInWithCredential(credential);
+      user = userCredential.user;
+    }
     if (user == null) return null;
 
     try {
@@ -78,6 +93,13 @@ class AuthService {
   Future<Map<String, String>> _deviceInfo() async {
     final plugin = DeviceInfoPlugin();
     try {
+      if (kIsWeb) {
+        final i = await plugin.webBrowserInfo;
+        return {
+          'device': 'Browser ${i.browserName.name}',
+          'platform': i.platform ?? 'Web',
+        };
+      }
       if (Platform.isAndroid) {
         final i = await plugin.androidInfo;
         return {
@@ -97,7 +119,7 @@ class AuthService {
     }
     return {
       'device': 'Perangkat tidak dikenal',
-      'platform': Platform.operatingSystem,
+      'platform': kIsWeb ? 'Web' : Platform.operatingSystem,
     };
   }
 
@@ -253,10 +275,12 @@ class AuthService {
     if (uid != null) {
       await setOnline(uid, false);
     }
-    try {
-      await _googleSignIn.signOut();
-    } catch (e) {
-      debugPrint('Google signOut error: $e');
+    if (!kIsWeb) {
+      try {
+        await _googleSignIn.signOut();
+      } catch (e) {
+        debugPrint('Google signOut error: $e');
+      }
     }
     await _auth.signOut();
   }

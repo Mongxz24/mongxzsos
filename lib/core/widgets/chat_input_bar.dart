@@ -1,6 +1,6 @@
 import 'dart:async';
-import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
@@ -21,8 +21,8 @@ const List<String> kStickers = [
 class ChatInputBar extends StatefulWidget {
   final String myUid;
   final Future<void> Function(String text) onSendText;
-  final Future<void> Function(File file, MessageType type, int? durationMs)
-      onSendMedia;
+  final Future<void> Function(
+      XFile file, MessageType type, int? durationMs, String? ext) onSendMedia;
   final Future<void> Function(String emoji) onSendSticker;
   final ReplyInfo? replyTo;
   final VoidCallback onCancelReply;
@@ -51,6 +51,7 @@ class _ChatInputBarState extends State<ChatInputBar> {
   int _seconds = 0;
   Timer? _timer;
   String? _recordPath;
+  String _recordExt = 'm4a';
 
   @override
   void initState() {
@@ -110,7 +111,7 @@ class _ChatInputBarState extends State<ChatInputBar> {
           break;
       }
       if (file == null) return;
-      await widget.onSendMedia(File(file.path), type, null);
+      await widget.onSendMedia(file, type, null, null);
     } catch (e) {
       _toast('Gagal mengambil media: $e');
     }
@@ -206,14 +207,25 @@ class _ChatInputBarState extends State<ChatInputBar> {
         _toast('Izin mikrofon ditolak. Aktifkan di pengaturan.');
         return;
       }
-      final dir = await getTemporaryDirectory();
-      final path =
-          '${dir.path}/vn_${DateTime.now().millisecondsSinceEpoch}.m4a';
-      await _recorder.start(
-        const RecordConfig(encoder: AudioEncoder.aacLc),
-        path: path,
-      );
+      var encoder = AudioEncoder.aacLc;
+      var ext = 'm4a';
+      var path = '';
+      if (kIsWeb) {
+        // Browser: pakai opus (webm) kalau didukung, kalau tidak wav
+        if (await _recorder.isEncoderSupported(AudioEncoder.opus)) {
+          encoder = AudioEncoder.opus;
+          ext = 'webm';
+        } else {
+          encoder = AudioEncoder.wav;
+          ext = 'wav';
+        }
+      } else {
+        final dir = await getTemporaryDirectory();
+        path = '${dir.path}/vn_${DateTime.now().millisecondsSinceEpoch}.m4a';
+      }
+      await _recorder.start(RecordConfig(encoder: encoder), path: path);
       _recordPath = path;
+      _recordExt = ext;
       _seconds = 0;
       _timer?.cancel();
       _timer = Timer.periodic(const Duration(seconds: 1), (_) {
@@ -229,6 +241,7 @@ class _ChatInputBarState extends State<ChatInputBar> {
   Future<void> _stopRecording({required bool send}) async {
     _timer?.cancel();
     final seconds = _seconds;
+    final ext = _recordExt;
     String? path;
     try {
       path = await _recorder.stop();
@@ -242,21 +255,15 @@ class _ChatInputBarState extends State<ChatInputBar> {
       });
     }
     _recordPath = null;
-    if (path == null) return;
+    if (path == null || path.isEmpty) return;
+    if (!send) return; // dibatalkan, file sementara dibiarkan (dibersihkan sistem)
 
-    final file = File(path);
-    if (!send) {
-      try {
-        if (await file.exists()) await file.delete();
-      } catch (_) {}
-      return;
-    }
     if (seconds < 1) {
       _toast('Rekaman terlalu pendek');
       return;
     }
     try {
-      await widget.onSendMedia(file, MessageType.audio, seconds * 1000);
+      await widget.onSendMedia(XFile(path), MessageType.audio, seconds * 1000, ext);
     } catch (e) {
       _toast('Gagal mengirim pesan suara: $e');
     }

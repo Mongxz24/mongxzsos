@@ -1,7 +1,6 @@
-import 'dart:io';
-
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../models/chat_model.dart';
 import '../models/message_model.dart';
@@ -91,15 +90,17 @@ class ChatService {
     required String chatId,
     required String myUid,
     required String otherUid,
-    required File file,
+    required XFile file,
     required MessageType type,
     int? durationMs,
+    String? ext,
     ReplyInfo? replyTo,
   }) async {
     final url = await _storage.uploadChatMedia(
       folder: 'chats/$chatId',
       file: file,
       type: type,
+      ext: ext,
     );
     await _send(
       chatId: chatId,

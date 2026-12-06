@@ -1,6 +1,5 @@
-import 'dart:io';
-
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../models/status_model.dart';
 import '../models/user_model.dart';
@@ -45,7 +44,7 @@ class StatusService {
 
   Future<void> postImage({
     required UserModel user,
-    required File image,
+    required XFile image,
     String? caption,
   }) async {
     final url = await _storage.uploadStatusImage(user.uid, image);

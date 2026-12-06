@@ -1,8 +1,7 @@
 import 'dart:async';
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/constants/app_colors.dart';
@@ -117,7 +116,8 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
     }
   }
 
-  Future<void> _sendMedia(File file, MessageType type, int? durationMs) async {
+  Future<void> _sendMedia(
+      XFile file, MessageType type, int? durationMs, String? ext) async {
     final reply = _replyTo;
     setState(() {
       _replyTo = null;
@@ -130,6 +130,7 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
         file: file,
         type: type,
         durationMs: durationMs,
+        ext: ext,
         replyTo: reply,
       );
     } catch (e) {

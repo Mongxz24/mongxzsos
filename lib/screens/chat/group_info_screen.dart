@@ -1,6 +1,4 @@
 import 'dart:async';
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
@@ -135,7 +133,7 @@ class _GroupInfoScreenState extends State<GroupInfoScreen> {
     final x = await ImagePicker().pickImage(
         source: ImageSource.gallery, imageQuality: 80, maxWidth: 800);
     if (x == null) return;
-    await _run(() => _service.changePhoto(g.id, File(x.path)));
+    await _run(() => _service.changePhoto(g.id, x));
   }
 
   Future<void> _addMembers(GroupModel g) async {

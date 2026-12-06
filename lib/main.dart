@@ -1,9 +1,11 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'core/constants/app_colors.dart';
+import 'firebase_options.dart';
 import 'providers/auth_provider.dart';
 import 'providers/chat_provider.dart';
 import 'screens/auth/complete_profile_screen.dart';
@@ -12,13 +14,20 @@ import 'screens/home/home_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp();
+  if (kIsWeb) {
+    await Firebase.initializeApp(options: webFirebaseOptions);
+  } else {
+    await Firebase.initializeApp();
+  }
 
-  // Chat tersimpan di cache HP juga, jadi tetap terbaca saat offline.
-  FirebaseFirestore.instance.settings = const Settings(
-    persistenceEnabled: true,
-    cacheSizeBytes: Settings.CACHE_SIZE_UNLIMITED,
-  );
+  // Di HP, chat tersimpan juga di cache perangkat (terbaca saat offline).
+  // Di web cache dimatikan supaya tidak bentrok antar tab.
+  FirebaseFirestore.instance.settings = kIsWeb
+      ? const Settings(persistenceEnabled: false)
+      : const Settings(
+          persistenceEnabled: true,
+          cacheSizeBytes: Settings.CACHE_SIZE_UNLIMITED,
+        );
 
   runApp(const MongxzsosApp());
 }

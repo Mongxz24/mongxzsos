@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
@@ -36,7 +34,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           source: ImageSource.gallery, imageQuality: 80, maxWidth: 800);
       if (x == null || !mounted) return;
       setState(() => _busy = true);
-      final url = await _storage.uploadProfilePhoto(uid, File(x.path));
+      final url = await _storage.uploadProfilePhoto(uid, x);
       await auth.updateProfile(photoUrl: url);
       _toast('Foto profil diperbarui');
     } catch (e) {
