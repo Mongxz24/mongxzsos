@@ -1,0 +1,8 @@
+.dart_tool/
+build/
+android/
+ios/
+pubspec.lock
+*.jks
+*.keystore
+google-services.json
